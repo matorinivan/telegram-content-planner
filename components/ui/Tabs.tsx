@@ -41,7 +41,7 @@ export function TabsList({ children, className }: TabsListProps) {
   return (
     <div
       className={cn(
-        'flex gap-1 p-1 bg-[var(--secondary)] rounded-lg',
+        'inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground',
         className
       )}
     >
@@ -66,10 +66,10 @@ export function TabsTrigger({ value, children, className }: TabsTriggerProps) {
     <button
       onClick={() => context.setActiveTab(value)}
       className={cn(
-        'px-4 py-2 text-sm font-medium rounded-md transition-colors',
+        'inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
         isActive
-          ? 'bg-[var(--background)] shadow-sm'
-          : 'text-[var(--muted)] hover:text-[var(--foreground)]',
+          ? 'bg-background text-foreground shadow-sm'
+          : 'text-muted-foreground hover:text-foreground',
         className
       )}
     >
@@ -90,5 +90,14 @@ export function TabsContent({ value, children, className }: TabsContentProps) {
 
   if (context.activeTab !== value) return null
 
-  return <div className={cn('mt-4', className)}>{children}</div>
+  return (
+    <div
+      className={cn(
+        'mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
 }

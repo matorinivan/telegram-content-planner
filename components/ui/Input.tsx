@@ -3,39 +3,39 @@
 import { cn } from '@/lib/utils'
 import { InputHTMLAttributes, forwardRef } from 'react'
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
   error?: string
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, id, ...props }, ref) => {
+  ({ className, type, label, error, id, ...props }, ref) => {
     return (
       <div className="w-full">
         {label && (
           <label
             htmlFor={id}
-            className="block text-sm font-medium mb-1.5"
+            className="block text-sm font-medium mb-2"
           >
             {label}
           </label>
         )}
         <input
-          ref={ref}
-          id={id}
+          type={type}
           className={cn(
-            'w-full px-3 py-2 rounded-lg border bg-[var(--background)] border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-colors',
-            error && 'border-[var(--error)] focus:ring-[var(--error)]',
+            'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+            error && 'border-destructive focus-visible:ring-destructive',
             className
           )}
+          ref={ref}
+          id={id}
           {...props}
         />
         {error && (
-          <p className="mt-1 text-sm text-[var(--error)]">{error}</p>
+          <p className="mt-2 text-sm text-destructive">{error}</p>
         )}
       </div>
     )
   }
 )
-
 Input.displayName = 'Input'

@@ -7,12 +7,13 @@ interface ModalProps {
   isOpen: boolean
   onClose: () => void
   title?: string
+  description?: string
   children: ReactNode
   className?: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
 }
 
-export function Modal({ isOpen, onClose, title, children, className, size = 'md' }: ModalProps) {
+export function Modal({ isOpen, onClose, title, description, children, className, size = 'md' }: ModalProps) {
   const handleEscape = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Escape') onClose()
   }, [onClose])
@@ -35,48 +36,41 @@ export function Modal({ isOpen, onClose, title, children, className, size = 'md'
     md: 'max-w-md',
     lg: 'max-w-lg',
     xl: 'max-w-xl',
+    full: 'max-w-full m-4',
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-background/80 backdrop-blur-sm"
         onClick={onClose}
       />
-
-      {/* Modal content */}
       <div
         className={cn(
-          'relative w-full mx-4 bg-[var(--background)] rounded-xl shadow-xl',
+          'relative w-full mx-4 bg-card text-card-foreground rounded-lg border shadow-lg',
           sizes[size],
           className
         )}
       >
-        {title && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <button
-              onClick={onClose}
-              className="p-1 hover:bg-[var(--secondary)] rounded-lg transition-colors"
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
+        {(title || description) && (
+          <div className="flex flex-col space-y-1.5 p-6">
+            {title && (
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold leading-none tracking-tight">{title}</h2>
+                <button
+                  onClick={onClose}
+                  className="rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            )}
+            {description && <p className="text-sm text-muted-foreground">{description}</p>}
           </div>
         )}
-        <div className="p-6">{children}</div>
+        <div className="p-6 pt-0">{children}</div>
       </div>
     </div>
   )
