@@ -19,23 +19,27 @@ model User {
   rssSources RssSource[]
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+
+  @@index([telegramId])
 }
 
 model Channel {
-  id         String      @id @default(cuid())
-  telegramId BigInt      @unique
-  username   String
-  title      String
-  photoUrl   String?
-  botToken   String      // Should be encrypted in production
-  userId     String
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  posts      Post[]
-  analytics  Analytics[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id          String      @id @default(cuid())
+  telegramId  BigInt      @unique
+  username    String
+  title       String
+  description String?
+  photoUrl    String?
+  botToken    String      // Should be encrypted in production
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts       Post[]
+  analytics   Analytics[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   @@index([userId])
+  @@index([telegramId])
 }
 
 model Post {
@@ -68,7 +72,7 @@ model Analytics {
   forwards  Int      @default(0)
   reactions Json?    // {emoji: count}
   postId    String?  @unique
-  post      Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
   channelId String
   channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
   date      DateTime
