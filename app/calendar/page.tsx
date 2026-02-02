@@ -9,6 +9,7 @@ import { mockPosts, mockChannels } from '@/lib/mock-data'
 import { Post } from '@/types'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
+import { DragEndEvent } from '@dnd-kit/core'
 
 export default function CalendarPage() {
   const [view, setView] = useState<CalendarView>('week')
@@ -45,6 +46,40 @@ export default function CalendarPage() {
     }
 
     setPosts([...posts, post])
+  }
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+
+    if (!over) return
+
+    const draggedPost = active.data.current?.post as Post
+    const targetDate = over.data.current?.date as Date
+
+    if (!draggedPost || !targetDate) return
+
+    // Update the post's scheduled date
+    setPosts(posts.map(post => {
+      if (post.id === draggedPost.id) {
+        // Keep the time from the original scheduledAt, or set default to 10:00
+        const originalTime = post.scheduledAt
+        const newScheduledAt = new Date(targetDate)
+
+        if (originalTime) {
+          newScheduledAt.setHours(originalTime.getHours())
+          newScheduledAt.setMinutes(originalTime.getMinutes())
+        } else {
+          newScheduledAt.setHours(10, 0)
+        }
+
+        return {
+          ...post,
+          scheduledAt: newScheduledAt,
+          updatedAt: new Date(),
+        }
+      }
+      return post
+    }))
   }
 
   const getDateRangeText = () => {
@@ -124,6 +159,7 @@ export default function CalendarPage() {
         posts={filteredPosts}
         onDateChange={setCurrentDate}
         onAddPost={handleAddPost}
+        onDragEnd={handleDragEnd}
       />
 
       {/* Create Post Modal */}

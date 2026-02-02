@@ -1,7 +1,8 @@
 'use client'
 
+import { useDroppable } from '@dnd-kit/core'
 import { Post } from '@/types'
-import { PostCard } from './PostCard'
+import { DraggablePostCard } from './DraggablePostCard'
 import { cn } from '@/lib/utils'
 import { format, isToday, isSameDay } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -16,6 +17,14 @@ interface DayCellProps {
 }
 
 export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
+  const dateString = format(date, 'yyyy-MM-dd')
+  const { setNodeRef, isOver } = useDroppable({
+    id: `day-${dateString}`,
+    data: {
+      date,
+    },
+  })
+
   const isCurrentDay = isToday(date)
   const dayCellPosts = posts.filter(post =>
     post.scheduledAt && isSameDay(post.scheduledAt, date)
@@ -28,7 +37,13 @@ export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
 
   if (view === 'day') {
     return (
-      <div className="flex-1 bg-card rounded-lg border p-6">
+      <div
+        ref={setNodeRef}
+        className={cn(
+          'flex-1 bg-card rounded-lg border p-6 transition-colors',
+          isOver && 'ring-2 ring-primary bg-primary/5'
+        )}
+      >
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -55,7 +70,9 @@ export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
               <PlusCircle className="w-8 h-8" />
             </div>
             <p className="font-medium">Нет постов на этот день</p>
-            <p className="text-sm mt-1">Создайте первый пост</p>
+            <p className="text-sm mt-1">
+              {isOver ? 'Отпустите чтобы добавить' : 'Создайте первый пост или перетащите сюда'}
+            </p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -65,7 +82,7 @@ export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
                 return a.scheduledAt.getTime() - b.scheduledAt.getTime()
               })
               .map(post => (
-                <PostCard key={post.id} post={post} />
+                <DraggablePostCard key={post.id} post={post} />
               ))}
           </div>
         )}
@@ -75,9 +92,11 @@ export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
 
   return (
     <div
+      ref={setNodeRef}
       className={cn(
         'min-h-[120px] bg-card rounded-lg border p-3 hover:shadow-md transition-all group',
-        isCurrentDay && 'ring-2 ring-primary'
+        isCurrentDay && 'ring-2 ring-primary',
+        isOver && 'ring-2 ring-primary bg-primary/5'
       )}
     >
       <div className="flex items-center justify-between mb-2">
@@ -109,13 +128,13 @@ export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
             return a.scheduledAt.getTime() - b.scheduledAt.getTime()
           })
           .map(post => (
-            <PostCard key={post.id} post={post} compact />
+            <DraggablePostCard key={post.id} post={post} compact />
           ))}
       </div>
 
       {dayCellPosts.length === 0 && (
         <div className="text-xs text-muted-foreground text-center py-4 opacity-0 group-hover:opacity-100 transition-opacity">
-          Нет постов
+          {isOver ? 'Отпустите здесь' : 'Нет постов'}
         </div>
       )}
     </div>
