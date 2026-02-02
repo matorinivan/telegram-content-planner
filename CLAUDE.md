@@ -252,3 +252,21 @@ telegram-content-planner/
 *Последнее обновление: 2026-02-02*
 *Фаза: 1 (Базовая инфраструктура)*
 *Прогресс: ~40%*
+
+---
+
+## Обновление: shadcn/ui Design System (2026-02-02)
+
+### ✅ Что сделано:
+
+**Миграция на shadcn/ui:**
+- CSS переменные переведены на HSL формат
+- Все компоненты обновлены с новыми стилями:
+  - Button: новые варианты (default, destructive, outline, secondary, ghost, link)
+  - Card: добавлены CardDescription и CardFooter
+  - Input, Modal, Tabs: улучшенные фокус-состояния и анимации
+- Главная страница: градиентный фон, hover эффекты
+- Dashboard: улучшенные карточки статистики с анимациями
+- Sidebar и Header: accent цвета при наведении
+
+**Стили соответствуют:** https://ui.shadcn.com/
