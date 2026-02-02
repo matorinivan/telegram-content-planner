@@ -1,4 +1,37 @@
-import { Post, PostStatus } from '@/types'
+import { Post, PostStatus, Channel } from '@/types'
+
+export const mockChannels: Channel[] = [
+  {
+    id: 'channel1',
+    telegramId: BigInt(1001),
+    username: 'tech_news',
+    title: 'Tech News',
+    photoUrl: null,
+    userId: 'user1',
+    createdAt: new Date('2026-01-01'),
+    updatedAt: new Date('2026-01-01'),
+  },
+  {
+    id: 'channel2',
+    telegramId: BigInt(1002),
+    username: 'web_dev',
+    title: 'Web Development',
+    photoUrl: null,
+    userId: 'user1',
+    createdAt: new Date('2026-01-01'),
+    updatedAt: new Date('2026-01-01'),
+  },
+  {
+    id: 'channel3',
+    telegramId: BigInt(1003),
+    username: 'design_tips',
+    title: 'Design Tips',
+    photoUrl: null,
+    userId: 'user1',
+    createdAt: new Date('2026-01-01'),
+    updatedAt: new Date('2026-01-01'),
+  },
+]
 
 export const mockPosts: Post[] = [
   {
@@ -22,7 +55,7 @@ export const mockPosts: Post[] = [
     mediaUrl: 'https://picsum.photos/seed/react/800/400',
     mediaType: 'PHOTO',
     buttons: [
-      { text: 'Читать статью', url: 'https://example.com' }
+      [{ text: 'Читать статью', url: 'https://example.com' }]
     ],
     scheduledAt: new Date('2026-02-03T14:00:00'),
     publishedAt: null,
@@ -43,7 +76,7 @@ export const mockPosts: Post[] = [
     publishedAt: null,
     status: 'DRAFT' as PostStatus,
     telegramMsgId: null,
-    channelId: 'channel1',
+    channelId: 'channel2',
     userId: 'user1',
     createdAt: new Date('2026-02-02'),
     updatedAt: new Date('2026-02-02'),
@@ -58,7 +91,7 @@ export const mockPosts: Post[] = [
     publishedAt: null,
     status: 'SCHEDULED' as PostStatus,
     telegramMsgId: null,
-    channelId: 'channel1',
+    channelId: 'channel2',
     userId: 'user1',
     createdAt: new Date('2026-02-02'),
     updatedAt: new Date('2026-02-02'),
@@ -88,7 +121,7 @@ export const mockPosts: Post[] = [
     publishedAt: null,
     status: 'SCHEDULED' as PostStatus,
     telegramMsgId: null,
-    channelId: 'channel1',
+    channelId: 'channel3',
     userId: 'user1',
     createdAt: new Date('2026-02-02'),
     updatedAt: new Date('2026-02-02'),
@@ -102,7 +135,7 @@ export const mockPosts: Post[] = [
     scheduledAt: new Date('2026-02-01T10:00:00'),
     publishedAt: new Date('2026-02-01T10:00:00'),
     status: 'PUBLISHED' as PostStatus,
-    telegramMsgId: 12345,
+    telegramMsgId: BigInt(12345),
     channelId: 'channel1',
     userId: 'user1',
     createdAt: new Date('2026-02-01'),
@@ -114,13 +147,28 @@ export const mockPosts: Post[] = [
     mediaUrl: 'https://picsum.photos/seed/video/800/400',
     mediaType: 'VIDEO',
     buttons: [
-      { text: '▶️ Смотреть', url: 'https://youtube.com' }
+      [{ text: '▶️ Смотреть', url: 'https://youtube.com' }]
     ],
     scheduledAt: new Date('2026-02-07T11:00:00'),
     publishedAt: null,
     status: 'SCHEDULED' as PostStatus,
     telegramMsgId: null,
-    channelId: 'channel1',
+    channelId: 'channel2',
+    userId: 'user1',
+    createdAt: new Date('2026-02-02'),
+    updatedAt: new Date('2026-02-02'),
+  },
+  {
+    id: '9',
+    content: '🎨 10 правил хорошего дизайна UI',
+    mediaUrl: 'https://picsum.photos/seed/design/800/400',
+    mediaType: 'PHOTO',
+    buttons: null,
+    scheduledAt: new Date('2026-02-04T16:00:00'),
+    publishedAt: null,
+    status: 'SCHEDULED' as PostStatus,
+    telegramMsgId: null,
+    channelId: 'channel3',
     userId: 'user1',
     createdAt: new Date('2026-02-02'),
     updatedAt: new Date('2026-02-02'),
