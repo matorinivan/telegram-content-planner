@@ -1,12 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { CalendarGrid } from '@/components/calendar/CalendarGrid'
 import { ViewSwitcher, CalendarView } from '@/components/calendar/ViewSwitcher'
 import { CreatePostModal } from '@/components/calendar/CreatePostModal'
 import { ChannelFilter } from '@/components/calendar/ChannelFilter'
-import { mockPosts, mockChannels } from '@/lib/mock-data'
-import { Post } from '@/types'
+import { Post, Channel } from '@/types'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { DragEndEvent } from '@dnd-kit/core'
@@ -17,7 +16,52 @@ export default function CalendarPage() {
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalInitialDate, setModalInitialDate] = useState<Date | undefined>(undefined)
-  const [posts, setPosts] = useState<Post[]>(mockPosts)
+  const [posts, setPosts] = useState<Post[]>([])
+  const [channels, setChannels] = useState<Channel[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Load posts and channels from API
+  useEffect(() => {
+    async function loadData() {
+      try {
+        setLoading(true)
+
+        // Load channels
+        const channelsRes = await fetch('/api/channels?userId=user1')
+        const channelsData = await channelsRes.json()
+        if (channelsData.success) {
+          // Convert string telegramId back to BigInt
+          const channelsWithBigInt = channelsData.data.map((ch: any) => ({
+            ...ch,
+            telegramId: BigInt(ch.telegramId),
+          }))
+          setChannels(channelsWithBigInt)
+        }
+
+        // Load posts
+        const postsRes = await fetch('/api/posts?userId=user1')
+        const postsData = await postsRes.json()
+        if (postsData.success) {
+          // Convert ISO dates to Date objects
+          const postsWithDates = postsData.data.map((post: any) => ({
+            ...post,
+            telegramMsgId: post.telegramMsgId ? BigInt(post.telegramMsgId) : null,
+            scheduledAt: post.scheduledAt ? new Date(post.scheduledAt) : null,
+            publishedAt: post.publishedAt ? new Date(post.publishedAt) : null,
+            createdAt: new Date(post.createdAt),
+            updatedAt: new Date(post.updatedAt),
+          }))
+          setPosts(postsWithDates)
+        }
+      } catch (error) {
+        console.error('Failed to load data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [])
 
   const filteredPosts = selectedChannelId
     ? posts.filter(post => post.channelId === selectedChannelId)
@@ -28,27 +72,45 @@ export default function CalendarPage() {
     setIsModalOpen(true)
   }
 
-  const handleSavePost = (newPost: Partial<Post>) => {
-    const post: Post = {
-      id: `post-${Date.now()}`,
-      content: newPost.content || '',
-      mediaUrl: newPost.mediaUrl || null,
-      mediaType: newPost.mediaUrl ? 'PHOTO' : null,
-      buttons: null,
-      scheduledAt: newPost.scheduledAt || null,
-      publishedAt: null,
-      status: newPost.status || 'DRAFT',
-      telegramMsgId: null,
-      channelId: selectedChannelId || mockChannels[0].id,
-      userId: 'user1',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }
+  const handleSavePost = async (newPost: Partial<Post>) => {
+    try {
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: newPost.content,
+          mediaUrl: newPost.mediaUrl,
+          mediaType: newPost.mediaUrl ? 'PHOTO' : null,
+          buttons: newPost.buttons || null,
+          scheduledAt: newPost.scheduledAt?.toISOString(),
+          status: newPost.status || 'DRAFT',
+          channelId: selectedChannelId || channels[0]?.id,
+          userId: 'user1',
+        }),
+      })
 
-    setPosts([...posts, post])
+      const data = await res.json()
+      if (data.success) {
+        // Add post to local state with converted dates
+        const newPostWithDates = {
+          ...data.data,
+          telegramMsgId: data.data.telegramMsgId ? BigInt(data.data.telegramMsgId) : null,
+          scheduledAt: data.data.scheduledAt ? new Date(data.data.scheduledAt) : null,
+          publishedAt: data.data.publishedAt ? new Date(data.data.publishedAt) : null,
+          createdAt: new Date(data.data.createdAt),
+          updatedAt: new Date(data.data.updatedAt),
+        }
+        setPosts([...posts, newPostWithDates])
+      } else {
+        alert(`Ошибка создания поста: ${data.error}`)
+      }
+    } catch (error) {
+      console.error('Failed to save post:', error)
+      alert('Не удалось сохранить пост')
+    }
   }
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event
 
     if (!over) return
@@ -58,28 +120,42 @@ export default function CalendarPage() {
 
     if (!draggedPost || !targetDate) return
 
-    // Update the post's scheduled date
-    setPosts(posts.map(post => {
-      if (post.id === draggedPost.id) {
-        // Keep the time from the original scheduledAt, or set default to 10:00
-        const originalTime = post.scheduledAt
-        const newScheduledAt = new Date(targetDate)
+    // Calculate new scheduled date
+    const originalTime = draggedPost.scheduledAt
+    const newScheduledAt = new Date(targetDate)
 
-        if (originalTime) {
-          newScheduledAt.setHours(originalTime.getHours())
-          newScheduledAt.setMinutes(originalTime.getMinutes())
-        } else {
-          newScheduledAt.setHours(10, 0)
-        }
+    if (originalTime) {
+      newScheduledAt.setHours(originalTime.getHours())
+      newScheduledAt.setMinutes(originalTime.getMinutes())
+    } else {
+      newScheduledAt.setHours(10, 0)
+    }
 
-        return {
-          ...post,
-          scheduledAt: newScheduledAt,
-          updatedAt: new Date(),
-        }
+    // Update in database
+    try {
+      const res = await fetch(`/api/posts/${draggedPost.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scheduledAt: newScheduledAt.toISOString(),
+        }),
+      })
+
+      const data = await res.json()
+      if (data.success) {
+        // Update local state
+        setPosts(posts.map(post =>
+          post.id === draggedPost.id
+            ? { ...post, scheduledAt: newScheduledAt, updatedAt: new Date() }
+            : post
+        ))
+      } else {
+        alert(`Ошибка обновления поста: ${data.error}`)
       }
-      return post
-    }))
+    } catch (error) {
+      console.error('Failed to update post:', error)
+      alert('Не удалось обновить пост')
+    }
   }
 
   const getDateRangeText = () => {
@@ -127,7 +203,7 @@ export default function CalendarPage() {
 
       {/* Channel Filter */}
       <ChannelFilter
-        channels={mockChannels}
+        channels={channels}
         selectedChannelId={selectedChannelId}
         onSelectChannel={setSelectedChannelId}
       />
