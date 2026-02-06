@@ -1,20 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { PostStatus, MediaType } from '@/types'
+import { requireAuth } from '@/lib/auth/session'
 
 export async function GET(request: NextRequest) {
   try {
+    // Get userId from session
+    const userId = await requireAuth()
+
     const { searchParams } = new URL(request.url)
     const channelId = searchParams.get('channelId')
-    const userId = searchParams.get('userId')
     const status = searchParams.get('status') as PostStatus | null
     const startDate = searchParams.get('startDate')
     const endDate = searchParams.get('endDate')
 
-    const where: any = {}
+    const where: any = {
+      userId, // Always filter by authenticated user
+    }
 
     if (channelId) where.channelId = channelId
-    if (userId) where.userId = userId
     if (status) where.status = status
 
     if (startDate || endDate) {
@@ -54,6 +58,18 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error('Error fetching posts:', error)
+
+    // Handle authentication errors
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Authentication required',
+        },
+        { status: 401 }
+      )
+    }
+
     return NextResponse.json(
       {
         success: false,
@@ -66,6 +82,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    // Get userId from session
+    const userId = await requireAuth()
+
     const body = await request.json()
     const {
       content,
@@ -75,15 +94,14 @@ export async function POST(request: NextRequest) {
       scheduledAt,
       status,
       channelId,
-      userId,
     } = body
 
     // Validate required fields
-    if (!content || !channelId || !userId) {
+    if (!content || !channelId) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Missing required fields: content, channelId, userId',
+          error: 'Missing required fields: content, channelId',
         },
         { status: 400 }
       )
@@ -123,6 +141,18 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('Error creating post:', error)
+
+    // Handle authentication errors
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Authentication required',
+        },
+        { status: 401 }
+      )
+    }
+
     return NextResponse.json(
       {
         success: false,

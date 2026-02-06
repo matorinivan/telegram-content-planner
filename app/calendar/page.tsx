@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { CalendarGrid } from '@/components/calendar/CalendarGrid'
 import { ViewSwitcher, CalendarView } from '@/components/calendar/ViewSwitcher'
 import { CreatePostModal } from '@/components/calendar/CreatePostModal'
@@ -11,11 +12,13 @@ import { ru } from 'date-fns/locale'
 import { DragEndEvent } from '@dnd-kit/core'
 
 export default function CalendarPage() {
+  const router = useRouter()
   const [view, setView] = useState<CalendarView>('week')
   const [currentDate, setCurrentDate] = useState(new Date())
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalInitialDate, setModalInitialDate] = useState<Date | undefined>(undefined)
+  const [editPost, setEditPost] = useState<Post | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [channels, setChannels] = useState<Channel[]>([])
   const [loading, setLoading] = useState(true)
@@ -26,9 +29,19 @@ export default function CalendarPage() {
       try {
         setLoading(true)
 
-        // Load channels
-        const channelsRes = await fetch('/api/channels?userId=user1')
+        // Load channels (userId from session via middleware)
+        const channelsRes = await fetch('/api/channels')
         const channelsData = await channelsRes.json()
+
+        // Handle auth errors
+        if (!channelsRes.ok) {
+          if (channelsRes.status === 401) {
+            router.push('/?error=unauthorized')
+            return
+          }
+          throw new Error('Failed to fetch channels')
+        }
+
         if (channelsData.success) {
           // Convert string telegramId back to BigInt
           const channelsWithBigInt = channelsData.data.map((ch: any) => ({
@@ -38,8 +51,17 @@ export default function CalendarPage() {
           setChannels(channelsWithBigInt)
         }
 
-        // Load posts
-        const postsRes = await fetch('/api/posts?userId=user1')
+        // Load posts (userId from session via middleware)
+        const postsRes = await fetch('/api/posts')
+
+        // Handle auth errors
+        if (!postsRes.ok) {
+          if (postsRes.status === 401) {
+            router.push('/?error=unauthorized')
+            return
+          }
+          throw new Error('Failed to fetch posts')
+        }
         const postsData = await postsRes.json()
         if (postsData.success) {
           // Convert ISO dates to Date objects
@@ -68,14 +90,25 @@ export default function CalendarPage() {
     : posts
 
   const handleAddPost = (date: Date) => {
+    setEditPost(null)
     setModalInitialDate(date)
+    setIsModalOpen(true)
+  }
+
+  const handleEditPost = (post: Post) => {
+    setEditPost(post)
+    setModalInitialDate(undefined)
     setIsModalOpen(true)
   }
 
   const handleSavePost = async (newPost: Partial<Post>) => {
     try {
-      const res = await fetch('/api/posts', {
-        method: 'POST',
+      const isEditing = !!newPost.id
+      const url = isEditing ? `/api/posts/${newPost.id}` : '/api/posts'
+      const method = isEditing ? 'PUT' : 'POST'
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           content: newPost.content,
@@ -84,15 +117,25 @@ export default function CalendarPage() {
           buttons: newPost.buttons || null,
           scheduledAt: newPost.scheduledAt?.toISOString(),
           status: newPost.status || 'DRAFT',
-          channelId: selectedChannelId || channels[0]?.id,
-          userId: 'user1',
+          ...(!isEditing && {
+            channelId: selectedChannelId || channels[0]?.id,
+          }),
         }),
       })
 
       const data = await res.json()
+
+      // Handle auth errors
+      if (!res.ok) {
+        if (res.status === 401) {
+          router.push('/?error=unauthorized')
+          return
+        }
+        throw new Error(data.error || 'Failed to save post')
+      }
+
       if (data.success) {
-        // Add post to local state with converted dates
-        const newPostWithDates = {
+        const postWithDates = {
           ...data.data,
           telegramMsgId: data.data.telegramMsgId ? BigInt(data.data.telegramMsgId) : null,
           scheduledAt: data.data.scheduledAt ? new Date(data.data.scheduledAt) : null,
@@ -100,9 +143,16 @@ export default function CalendarPage() {
           createdAt: new Date(data.data.createdAt),
           updatedAt: new Date(data.data.updatedAt),
         }
-        setPosts([...posts, newPostWithDates])
+
+        if (isEditing) {
+          // Update existing post
+          setPosts(posts.map(p => p.id === newPost.id ? postWithDates : p))
+        } else {
+          // Add new post
+          setPosts([...posts, postWithDates])
+        }
       } else {
-        alert(`Ошибка создания поста: ${data.error}`)
+        alert(`Ошибка ${isEditing ? 'обновления' : 'создания'} поста: ${data.error}`)
       }
     } catch (error) {
       console.error('Failed to save post:', error)
@@ -235,15 +285,20 @@ export default function CalendarPage() {
         posts={filteredPosts}
         onDateChange={setCurrentDate}
         onAddPost={handleAddPost}
+        onEditPost={handleEditPost}
         onDragEnd={handleDragEnd}
       />
 
       {/* Create Post Modal */}
       <CreatePostModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false)
+          setEditPost(null)
+        }}
         onSave={handleSavePost}
         initialDate={modalInitialDate}
+        editPost={editPost}
       />
     </div>
   )

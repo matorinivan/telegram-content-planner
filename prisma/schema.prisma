@@ -8,19 +8,48 @@ datasource db {
 }
 
 model User {
-  id         String    @id @default(cuid())
-  telegramId BigInt    @unique
-  username   String?
-  firstName  String
-  lastName   String?
-  photoUrl   String?
-  channels   Channel[]
-  posts      Post[]
-  rssSources RssSource[]
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id            String    @id @default(cuid())
+
+  // Telegram fields (теперь nullable)
+  telegramId    BigInt?   @unique
+  username      String?
+  firstName     String?
+  lastName      String?
+  photoUrl      String?
+
+  // Email/Password fields (новые)
+  email         String?   @unique
+  emailVerified DateTime?
+  password      String?   // hashed with bcrypt
+
+  // OAuth fields
+  image         String?
+  name          String?
+
+  // User status
+  role          UserRole  @default(USER)
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+
+  // Relations
+  channels      Channel[]
+  posts         Post[]
+  rssSources    RssSource[]
+  accounts      Account[]
+  sessions      Session[]
+  templates     Template[]
+  trendSources  TrendSource[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@index([telegramId])
+  @@index([email])
+}
+
+enum UserRole {
+  USER
+  ADMIN
 }
 
 model Channel {
@@ -96,6 +125,80 @@ model RssSource {
   @@index([userId])
 }
 
+// === TRENDS MODELS ===
+
+model TrendSource {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String    // "Новости технологий", "Крипто RSS"
+  type        String    // brave_search, rss
+  config      Json      // { keywords: ["AI", "crypto"], region: "RU", url: "..." }
+  isActive    Boolean   @default(true)
+  lastFetched DateTime?
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trends      Trend[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([type])
+}
+
+model Trend {
+  id          String    @id @default(cuid())
+  sourceId    String
+
+  title       String
+  description String?   @db.Text
+  url         String?
+  imageUrl    String?
+
+  // AI-обработка
+  summary     String?   @db.Text  // AI саммари
+
+  // Метаданные
+  score       Int       @default(0)  // Релевантность
+  category    String?
+  publishedAt DateTime?
+  fetchedAt   DateTime  @default(now())
+
+  // Статус
+  isUsed      Boolean   @default(false)  // Использован для поста
+
+  source      TrendSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([sourceId])
+  @@index([fetchedAt])
+  @@index([isUsed])
+}
+
+model Template {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+  type        TemplateType
+
+  // For image templates
+  imageUrl    String?
+  prompt      String?     @db.Text
+  style       String?
+
+  // For logos
+  logoUrl     String?
+  position    String?     // top-left, top-right, bottom-left, bottom-right, center
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([type])
+}
+
 enum PostStatus {
   DRAFT
   SCHEDULED
@@ -107,4 +210,49 @@ enum MediaType {
   PHOTO
   VIDEO
   DOCUMENT
+}
+
+enum TemplateType {
+  IMAGE_TEMPLATE    // Готовые изображения-шаблоны
+  LOGO              // Логотипы для наложения
+  BRAND_STYLE       // Стиль генерации (сохраненный стиль + промпт)
+}
+
+// NextAuth.js Models
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String? @db.Text
+  access_token       String? @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String? @db.Text
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
 }

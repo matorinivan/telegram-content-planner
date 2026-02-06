@@ -11,22 +11,29 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'default', size = 'default', isLoading, children, disabled, ...props }, ref) => {
-    const baseStyles = 'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+    // Telegram-style button base: rounded corners, flat design, smooth transitions
+    const baseStyles = 'inline-flex items-center justify-center whitespace-nowrap rounded-[10px] font-medium transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0088CC] focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-40 active:scale-[0.98]'
 
     const variants = {
-      default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-      destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-      outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
-      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-      ghost: 'hover:bg-accent hover:text-accent-foreground',
-      link: 'text-primary underline-offset-4 hover:underline',
+      // Primary: Telegram blue button
+      default: 'bg-[#0088CC] text-white hover:bg-[#0077B5] shadow-[0_1px_2px_rgba(0,0,0,0.08)]',
+      // Destructive: Red button for dangerous actions
+      destructive: 'bg-[#EF5350] text-white hover:bg-[#E53935] shadow-[0_1px_2px_rgba(0,0,0,0.08)]',
+      // Outline: White button with blue border (Telegram style)
+      outline: 'border border-[#0088CC]/20 bg-white text-[#0088CC] hover:bg-[#F0F8FF] hover:border-[#0088CC]/30',
+      // Secondary: Light gray background
+      secondary: 'bg-[#FAFAFA] text-[#000000] hover:bg-[#F0F0F0]',
+      // Ghost: Transparent, hover shows background
+      ghost: 'text-[#000000] hover:bg-[#F0F0F0]',
+      // Link: Blue text, no background
+      link: 'text-[#0088CC] hover:text-[#0077B5] hover:underline underline-offset-4',
     }
 
     const sizes = {
-      default: 'h-10 px-4 py-2',
-      sm: 'h-9 rounded-md px-3',
-      lg: 'h-11 rounded-md px-8',
-      icon: 'h-10 w-10',
+      default: 'h-[44px] px-[20px] text-[15px]',
+      sm: 'h-[36px] px-[16px] text-[14px]',
+      lg: 'h-[52px] px-[24px] text-[16px]',
+      icon: 'h-[44px] w-[44px]',
     }
 
     return (

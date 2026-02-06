@@ -108,6 +108,7 @@ export async function sendMessage(
 
 /**
  * Send a photo with caption to a Telegram chat
+ * Supports both URL and base64 data URLs
  */
 export async function sendPhoto(
   botToken: string,
@@ -119,22 +120,58 @@ export async function sendPhoto(
     reply_markup?: InlineKeyboardMarkup
   }
 ): Promise<TelegramMessage> {
-  const response = await fetch(
-    `${TELEGRAM_API_URL}/bot${botToken}/sendPhoto`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        chat_id: chatId.toString(),
-        photo: photoUrl,
-        caption: caption || '',
-        parse_mode: options?.parse_mode || 'HTML',
-        reply_markup: options?.reply_markup,
-      }),
+  let response: Response
+
+  // Check if it's a base64 data URL - use FormData for large images
+  if (photoUrl.startsWith('data:')) {
+    // Extract base64 data and convert to Buffer
+    const matches = photoUrl.match(/^data:image\/(\w+);base64,(.+)$/)
+    if (!matches) {
+      throw new Error('Invalid base64 image format')
     }
-  )
+
+    const imageType = matches[1] // png, jpeg, etc.
+    const base64Data = matches[2]
+    const buffer = Buffer.from(base64Data, 'base64')
+
+    // Create FormData with the image as a file
+    const formData = new FormData()
+    formData.append('chat_id', chatId.toString())
+    formData.append('photo', new Blob([buffer], { type: `image/${imageType}` }), `image.${imageType}`)
+    if (caption) {
+      formData.append('caption', caption)
+    }
+    formData.append('parse_mode', options?.parse_mode || 'HTML')
+    if (options?.reply_markup) {
+      formData.append('reply_markup', JSON.stringify(options.reply_markup))
+    }
+
+    response = await fetch(
+      `${TELEGRAM_API_URL}/bot${botToken}/sendPhoto`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    )
+  } else {
+    // Regular URL - use JSON body
+    response = await fetch(
+      `${TELEGRAM_API_URL}/bot${botToken}/sendPhoto`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          chat_id: chatId.toString(),
+          photo: photoUrl,
+          caption: caption || '',
+          parse_mode: options?.parse_mode || 'HTML',
+          reply_markup: options?.reply_markup,
+        }),
+      }
+    )
+  }
 
   const data = await response.json()
 
@@ -253,6 +290,48 @@ export async function getMe(botToken: string): Promise<TelegramUser> {
 }
 
 /**
+ * Convert HTML from TipTap editor to Telegram-compatible HTML
+ * Telegram only supports: <b>, <strong>, <i>, <em>, <u>, <ins>, <s>, <strike>, <del>, <code>, <pre>, <a>
+ */
+export function convertHtmlToTelegramFormat(html: string): string {
+  if (!html) return ''
+
+  let text = html
+
+  // Convert <p> tags to double newlines (paragraph breaks)
+  text = text.replace(/<p[^>]*>/gi, '')
+  text = text.replace(/<\/p>/gi, '\n\n')
+
+  // Convert <br> to single newline
+  text = text.replace(/<br\s*\/?>/gi, '\n')
+
+  // Remove unsupported block elements but keep their content
+  text = text.replace(/<\/?div[^>]*>/gi, '')
+  text = text.replace(/<\/?span[^>]*>/gi, '')
+  text = text.replace(/<\/?h[1-6][^>]*>/gi, '')
+
+  // Convert lists to plain text with bullets/numbers
+  text = text.replace(/<ul[^>]*>/gi, '')
+  text = text.replace(/<\/ul>/gi, '\n')
+  text = text.replace(/<ol[^>]*>/gi, '')
+  text = text.replace(/<\/ol>/gi, '\n')
+  text = text.replace(/<li[^>]*>/gi, '• ')
+  text = text.replace(/<\/li>/gi, '\n')
+
+  // Remove any remaining unsupported tags except the ones Telegram supports
+  // Keep: b, strong, i, em, u, ins, s, strike, del, code, pre, a
+  text = text.replace(/<(?!\/?(?:b|strong|i|em|u|ins|s|strike|del|code|pre|a)\b)[^>]+>/gi, '')
+
+  // Clean up multiple consecutive newlines (max 2)
+  text = text.replace(/\n{3,}/g, '\n\n')
+
+  // Trim whitespace
+  text = text.trim()
+
+  return text
+}
+
+/**
  * Format a Post object for sending to Telegram
  */
 export function formatPostForTelegram(post: Post): {
@@ -263,20 +342,23 @@ export function formatPostForTelegram(post: Post): {
 } {
   const result: any = {}
 
+  // Convert HTML content to Telegram-compatible format
+  const telegramText = convertHtmlToTelegramFormat(post.content)
+
   // If there's media, use it
   if (post.mediaUrl) {
     if (post.mediaType === 'PHOTO') {
       result.photo = post.mediaUrl
-      result.text = post.content // Will become caption
+      result.text = telegramText // Will become caption
     } else if (post.mediaType === 'VIDEO') {
       result.video = post.mediaUrl
-      result.text = post.content // Will become caption
+      result.text = telegramText // Will become caption
     } else {
       // If media type is unknown or DOCUMENT, just send text
-      result.text = post.content
+      result.text = telegramText
     }
   } else {
-    result.text = post.content
+    result.text = telegramText
   }
 
   // Add inline keyboard if buttons exist

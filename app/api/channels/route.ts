@@ -1,20 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { requireAuth } from '@/lib/auth/session'
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('userId')
-
-    if (!userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'userId parameter is required',
-        },
-        { status: 400 }
-      )
-    }
+    // Get userId from session
+    const userId = await requireAuth()
 
     const channels = await prisma.channel.findMany({
       where: { userId },
@@ -23,8 +14,8 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    // Convert BigInt to string for JSON serialization
-    const channelsWithStringIds = channels.map(channel => ({
+    // Convert BigInt to string and remove sensitive data
+    const channelsWithStringIds = channels.map(({ botToken, ...channel }) => ({
       ...channel,
       telegramId: channel.telegramId.toString(),
     }))
@@ -35,6 +26,18 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error('Error fetching channels:', error)
+
+    // Handle authentication errors
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Authentication required',
+        },
+        { status: 401 }
+      )
+    }
+
     return NextResponse.json(
       {
         success: false,
@@ -47,6 +50,21 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    // Get userId from session
+    const userId = await requireAuth()
+
+    // Use shared bot token from environment
+    const sharedBotToken = process.env.TELEGRAM_BOT_TOKEN
+    if (!sharedBotToken) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Bot token not configured',
+        },
+        { status: 500 }
+      )
+    }
+
     const body = await request.json()
     const {
       telegramId,
@@ -54,22 +72,20 @@ export async function POST(request: NextRequest) {
       title,
       description,
       photoUrl,
-      botToken,
-      userId,
     } = body
 
     // Validate required fields
-    if (!telegramId || !username || !title || !botToken || !userId) {
+    if (!telegramId || !username || !title) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Missing required fields: telegramId, username, title, botToken, userId',
+          error: 'Missing required fields: telegramId, username, title',
         },
         { status: 400 }
       )
     }
 
-    // TODO: Encrypt botToken before saving
+    // Use shared bot token for all channels
     const channel = await prisma.channel.create({
       data: {
         telegramId: BigInt(telegramId),
@@ -77,14 +93,15 @@ export async function POST(request: NextRequest) {
         title,
         description: description || null,
         photoUrl: photoUrl || null,
-        botToken, // TODO: encrypt this
+        botToken: sharedBotToken,
         userId,
       },
     })
 
-    // Convert BigInt to string
+    // Convert BigInt to string and remove sensitive data
+    const { botToken: _, ...channelWithoutToken } = channel
     const channelWithStringId = {
-      ...channel,
+      ...channelWithoutToken,
       telegramId: channel.telegramId.toString(),
     }
 
@@ -94,6 +111,18 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('Error creating channel:', error)
+
+    // Handle authentication errors
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Authentication required',
+        },
+        { status: 401 }
+      )
+    }
+
     return NextResponse.json(
       {
         success: false,

@@ -1,50 +1,59 @@
 @import "tailwindcss";
+@import "tippy.js/dist/tippy.css";
 
 @layer base {
   :root {
-    /* Telegram-inspired color scheme */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 13%;
-    --card: 0 0% 98%;
-    --card-foreground: 0 0% 13%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 13%;
-    --primary: 199 100% 40%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 13% 96%;
-    --secondary-foreground: 0 0% 13%;
-    --muted: 220 13% 96%;
-    --muted-foreground: 0 0% 44%;
-    --accent: 220 13% 96%;
-    --accent-foreground: 0 0% 13%;
-    --destructive: 4 90% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 199 100% 40%;
-    --radius: 0.75rem;
+    /* Telegram Light Theme - Exact Colors from Screenshots */
+    --background: 0 0% 100%;           /* #FFFFFF - white bg */
+    --foreground: 0 0% 0%;             /* #000000 - black text */
+    --card: 0 0% 98%;                  /* #FAFAFA - light card bg */
+    --card-foreground: 0 0% 0%;        /* #000000 - card text */
+    --popover: 0 0% 100%;              /* #FFFFFF - popover bg */
+    --popover-foreground: 0 0% 0%;     /* #000000 - popover text */
+    --primary: 199 100% 40%;           /* #0088CC - Telegram blue */
+    --primary-foreground: 0 0% 100%;   /* #FFFFFF - white on blue */
+    --secondary: 0 0% 98%;             /* #FAFAFA - secondary bg */
+    --secondary-foreground: 0 0% 0%;   /* #000000 - secondary text */
+    --muted: 210 11% 93%;              /* #EFEFF4 - muted bg (code blocks) */
+    --muted-foreground: 240 3% 56%;    /* #8E8E93 - gray text */
+    --accent: 0 0% 98%;                /* #FAFAFA - accent bg */
+    --accent-foreground: 0 0% 0%;      /* #000000 - accent text */
+    --destructive: 4 90% 58%;          /* #EF5350 - red (errors) */
+    --destructive-foreground: 0 0% 100%; /* #FFFFFF - white on red */
+    --border: 240 9% 90%;              /* #E5E5EA - borders */
+    --input: 240 9% 90%;               /* #E5E5EA - input borders */
+    --ring: 199 100% 40%;              /* #0088CC - focus ring */
+    --radius: 0.625rem;                /* 10px - Telegram radius */
+
+    /* Telegram-specific colors */
+    --telegram-blue: 199 100% 40%;     /* #0088CC */
+    --telegram-link: 211 100% 50%;     /* #007AFF - iOS blue */
+    --telegram-gray: 240 3% 56%;       /* #8E8E93 */
+    --telegram-green: 142 76% 36%;     /* #1A9D59 - checkmarks */
+    --telegram-divider: 240 9% 90%;    /* #E5E5EA */
   }
 
   .dark {
-    --background: 216 28% 7%;
-    --foreground: 0 0% 98%;
-    --card: 216 28% 9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 216 28% 7%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 199 100% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 216 12% 16%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 216 12% 16%;
-    --muted-foreground: 0 0% 64%;
-    --accent: 216 12% 16%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 4 90% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 216 12% 16%;
-    --input: 216 12% 16%;
-    --ring: 199 100% 50%;
+    /* Telegram Dark Theme - from screenshots */
+    --background: 220 19% 9%;          /* #0E1621 - dark bg */
+    --foreground: 0 0% 100%;           /* #FFFFFF - white text */
+    --card: 220 17% 11%;               /* #17212B - dark card */
+    --card-foreground: 0 0% 100%;      /* #FFFFFF - card text */
+    --popover: 220 19% 9%;             /* #0E1621 - popover bg */
+    --popover-foreground: 0 0% 100%;   /* #FFFFFF - popover text */
+    --primary: 199 100% 50%;           /* #00A0E9 - lighter blue for dark */
+    --primary-foreground: 0 0% 100%;   /* #FFFFFF */
+    --secondary: 220 17% 16%;          /* #1F2D3D - secondary bg */
+    --secondary-foreground: 0 0% 100%; /* #FFFFFF */
+    --muted: 220 17% 16%;              /* #1F2D3D - muted bg */
+    --muted-foreground: 210 11% 71%;   /* #A8B4C0 - gray text dark */
+    --accent: 220 17% 16%;             /* #1F2D3D */
+    --accent-foreground: 0 0% 100%;    /* #FFFFFF */
+    --destructive: 4 90% 58%;          /* #EF5350 */
+    --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+    --border: 220 17% 20%;             /* #2B3A4A - borders dark */
+    --input: 220 17% 20%;              /* #2B3A4A */
+    --ring: 199 100% 50%;              /* #00A0E9 */
   }
 }
 
@@ -56,7 +65,12 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-feature-settings: "rlig" 1, "calt" 1;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    /* Telegram uses system fonts - San Francisco on macOS/iOS, Roboto on Android */
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
@@ -93,4 +107,99 @@
 
 .animate-slide-in {
   animation: slideIn 0.2s ease-out;
+}
+
+/* TipTap Editor Styles */
+.ProseMirror {
+  outline: none;
+  min-height: 200px;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  height: 0;
+}
+
+.ProseMirror p {
+  margin: 0.5em 0;
+}
+
+.ProseMirror p:first-child {
+  margin-top: 0;
+}
+
+.ProseMirror p:last-child {
+  margin-bottom: 0;
+}
+
+.ProseMirror strong {
+  font-weight: 600;
+}
+
+.ProseMirror em {
+  font-style: italic;
+}
+
+.ProseMirror code {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.ProseMirror pre {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.ProseMirror a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ProseMirror a:hover {
+  opacity: 0.8;
+}
+
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+
+/* Bubble Menu Styles */
+.tippy-box {
+  background-color: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.tippy-arrow {
+  color: hsl(var(--card));
+}
+
+/* Mentions and Hashtags */
+.ProseMirror .mention,
+.ProseMirror .hashtag {
+  color: hsl(var(--primary));
+  font-weight: 500;
+  background-color: hsl(var(--primary) / 0.1);
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.ProseMirror .mention:hover,
+.ProseMirror .hashtag:hover {
+  background-color: hsl(var(--primary) / 0.2);
 }

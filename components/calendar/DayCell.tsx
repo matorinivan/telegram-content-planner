@@ -1,8 +1,9 @@
 'use client'
 
 import { useDroppable } from '@dnd-kit/core'
-import { Post } from '@/types'
+import { Post, InlineButton } from '@/types'
 import { DraggablePostCard } from './DraggablePostCard'
+import { TelegramPreview } from '@/components/editor/TelegramPreview'
 import { cn } from '@/lib/utils'
 import { format, isToday, isSameDay } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -14,9 +15,10 @@ interface DayCellProps {
   posts: Post[]
   view: CalendarView
   onAddPost?: (date: Date) => void
+  onEditPost?: (post: Post) => void
 }
 
-export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
+export function DayCell({ date, posts, view, onAddPost, onEditPost }: DayCellProps) {
   const dateString = format(date, 'yyyy-MM-dd')
   const { setNodeRef, isOver } = useDroppable({
     id: `day-${dateString}`,
@@ -40,49 +42,61 @@ export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
       <div
         ref={setNodeRef}
         className={cn(
-          'flex-1 bg-card rounded-lg border p-6 transition-colors',
-          isOver && 'ring-2 ring-primary bg-primary/5'
+          'flex-1 bg-white rounded-[12px] border border-[#E5E5EA] p-[20px] transition-all',
+          isOver && 'ring-2 ring-[#0088CC] bg-[#F0F8FF]'
         )}
       >
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="mb-[20px]">
+          <div className="flex items-center justify-between mb-[16px]">
             <div>
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-[22px] font-bold text-[#000000]">
                 {format(date, 'd MMMM yyyy', { locale: ru })}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-[14px] text-[#8E8E93] mt-[2px]">
                 {format(date, 'EEEE', { locale: ru })}
               </p>
             </div>
             <button
               onClick={handleAddPost}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="flex items-center gap-[8px] px-[16px] py-[10px] rounded-[10px] bg-[#0088CC] text-white hover:bg-[#0077B5] transition-all shadow-[0_1px_2px_rgba(0,0,0,0.08)] active:scale-[0.98]"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>Создать пост</span>
+              <PlusCircle className="w-[16px] h-[16px]" />
+              <span className="text-[15px] font-medium">Создать пост</span>
             </button>
           </div>
         </div>
 
         {dayCellPosts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-              <PlusCircle className="w-8 h-8" />
+          <div className="flex flex-col items-center justify-center py-[64px] text-center text-[#8E8E93]">
+            <div className="w-[64px] h-[64px] rounded-full bg-[#F0F0F0] flex items-center justify-center mb-[16px]">
+              <PlusCircle className="w-[32px] h-[32px] text-[#8E8E93]" />
             </div>
-            <p className="font-medium">Нет постов на этот день</p>
-            <p className="text-sm mt-1">
+            <p className="font-medium text-[15px] text-[#000000]">Нет постов на этот день</p>
+            <p className="text-[14px] mt-[4px]">
               {isOver ? 'Отпустите чтобы добавить' : 'Создайте первый пост или перетащите сюда'}
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="max-w-[600px] mx-auto space-y-[16px] max-h-[calc(100vh-280px)] overflow-y-auto pr-[8px]">
             {dayCellPosts
               .sort((a, b) => {
                 if (!a.scheduledAt || !b.scheduledAt) return 0
                 return a.scheduledAt.getTime() - b.scheduledAt.getTime()
               })
               .map(post => (
-                <DraggablePostCard key={post.id} post={post} />
+                <div
+                  key={post.id}
+                  onClick={() => onEditPost?.(post)}
+                  className="cursor-pointer hover:opacity-90 transition-opacity"
+                >
+                  <TelegramPreview
+                    content={post.content}
+                    mediaUrl={post.mediaUrl}
+                    buttons={post.buttons as InlineButton[][] | null}
+                    channelName="Мой канал"
+                    channelUsername="@my_channel"
+                  />
+                </div>
               ))}
           </div>
         )}
@@ -94,46 +108,52 @@ export function DayCell({ date, posts, view, onAddPost }: DayCellProps) {
     <div
       ref={setNodeRef}
       className={cn(
-        'min-h-[120px] bg-card rounded-lg border p-3 hover:shadow-md transition-all group',
-        isCurrentDay && 'ring-2 ring-primary',
-        isOver && 'ring-2 ring-primary bg-primary/5'
+        'min-h-[120px] bg-white rounded-[12px] border border-[#E5E5EA] p-[12px] hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all group',
+        isCurrentDay && 'ring-2 ring-[#0088CC]',
+        isOver && 'ring-2 ring-[#0088CC] bg-[#F0F8FF]'
       )}
     >
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between mb-[8px]">
         <div>
           <div className={cn(
-            'text-sm font-semibold',
-            isCurrentDay && 'text-primary'
+            'text-[16px] font-semibold',
+            isCurrentDay && 'text-[#0088CC]'
           )}>
             {format(date, 'd')}
           </div>
           {view === 'month' && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-[12px] text-[#8E8E93]">
               {format(date, 'EEE', { locale: ru })}
             </div>
           )}
         </div>
         <button
           onClick={handleAddPost}
-          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-primary/10 rounded"
+          className="opacity-0 group-hover:opacity-100 transition-opacity p-[6px] hover:bg-[#F0F8FF] rounded-[8px]"
         >
-          <PlusCircle className="w-4 h-4 text-primary" />
+          <PlusCircle className="w-[16px] h-[16px] text-[#0088CC]" />
         </button>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-[6px] max-h-[200px] overflow-y-auto">
         {dayCellPosts
           .sort((a, b) => {
             if (!a.scheduledAt || !b.scheduledAt) return 0
             return a.scheduledAt.getTime() - b.scheduledAt.getTime()
           })
           .map(post => (
-            <DraggablePostCard key={post.id} post={post} compact />
+            <div
+              key={post.id}
+              onClick={() => onEditPost?.(post)}
+              className="cursor-pointer"
+            >
+              <DraggablePostCard post={post} compact onClick={onEditPost} />
+            </div>
           ))}
       </div>
 
       {dayCellPosts.length === 0 && (
-        <div className="text-xs text-muted-foreground text-center py-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="text-[12px] text-[#8E8E93] text-center py-[16px] opacity-0 group-hover:opacity-100 transition-opacity">
           {isOver ? 'Отпустите здесь' : 'Нет постов'}
         </div>
       )}

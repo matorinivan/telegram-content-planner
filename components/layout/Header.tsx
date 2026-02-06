@@ -1,6 +1,8 @@
 'use client'
 
 import { Button } from '@/components/ui'
+import { useSession, signOut } from 'next-auth/react'
+import { useState } from 'react'
 
 const Sparkles = () => (
   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -30,26 +32,37 @@ const Settings = () => (
 )
 
 export function Header() {
+  const { data: session } = useSession()
+  const [showUserMenu, setShowUserMenu] = useState(false)
+
+  const userName = session?.user?.name || session?.user?.email || 'User'
+  const userInitial = userName.charAt(0).toUpperCase()
+  const userImage = session?.user?.image
+
+  const handleLogout = async () => {
+    await signOut({ callbackUrl: '/login' })
+  }
+
   return (
-    <header className="h-16 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border fixed top-0 right-0 left-64 z-10">
-      <div className="flex items-center justify-between h-full px-6">
-        {/* Left: Title with gradient */}
-        <div className="flex items-center gap-4">
+    <header className="h-[64px] bg-white border-b border-[#E5E5EA] fixed top-0 right-0 left-[260px] z-10 shadow-[0_1px_0_0_rgba(0,0,0,0.04)]">
+      <div className="flex items-center justify-between h-full px-[24px]">
+        {/* Left: Title - Telegram style */}
+        <div className="flex items-center gap-[16px]">
           <div>
-            <h2 className="text-xl font-semibold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+            <h2 className="text-[20px] font-semibold text-[#000000]">
               Dashboard
             </h2>
-            <p className="text-xs text-muted-foreground">Добро пожаловать в Telegram Planner</p>
+            <p className="text-[13px] text-[#8E8E93]">Добро пожаловать, {userName}</p>
           </div>
         </div>
 
-        {/* Right: Actions with hover effects */}
-        <div className="flex items-center gap-2">
+        {/* Right: Actions - Telegram style */}
+        <div className="flex items-center gap-[8px]">
           {/* AI Assistant Button */}
           <Button
             variant="outline"
             size="sm"
-            className="gap-2 hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-all duration-200"
+            className="gap-[6px]"
           >
             <Sparkles />
             <span className="hidden sm:inline">AI Помощник</span>
@@ -59,39 +72,72 @@ export function Header() {
           <Button
             variant="default"
             size="sm"
-            className="gap-2 shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200"
+            className="gap-[6px]"
           >
             <PlusCircle />
             <span className="hidden sm:inline">Создать пост</span>
           </Button>
 
           {/* Divider */}
-          <div className="h-8 w-px bg-border mx-1" />
+          <div className="h-[32px] w-[1px] bg-[#E5E5EA] mx-[4px]" />
 
-          {/* Notifications */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative hover:bg-primary/10 hover:text-primary transition-all duration-200"
-          >
+          {/* Notifications - Telegram style */}
+          <button className="relative p-[8px] hover:bg-[#F0F0F0] rounded-full transition-colors active:scale-[0.95]">
             <Bell />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-destructive rounded-full animate-pulse" />
-          </Button>
+            <span className="absolute top-[6px] right-[6px] h-[8px] w-[8px] bg-[#EF5350] rounded-full border-2 border-white" />
+          </button>
 
-          {/* Settings */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hover:bg-accent hover:rotate-90 transition-all duration-300"
-          >
+          {/* Settings - Telegram style */}
+          <button className="p-[8px] hover:bg-[#F0F0F0] rounded-full transition-all duration-200 active:scale-[0.95]">
             <Settings />
-          </Button>
+          </button>
 
-          {/* User Avatar */}
-          <div className="ml-2 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-primary-foreground font-semibold text-sm shadow-md hover:shadow-lg hover:scale-110 transition-all duration-200 cursor-pointer">
-              U
-            </div>
+          {/* User Avatar - Telegram style */}
+          <div className="ml-[8px] flex items-center gap-[12px] relative">
+            <button
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              className="w-[36px] h-[36px] rounded-full bg-[#0088CC] flex items-center justify-center text-white font-semibold text-[15px] shadow-[0_2px_4px_rgba(0,0,0,0.1)] hover:shadow-[0_2px_8px_rgba(0,136,204,0.3)] hover:scale-105 transition-all duration-200 cursor-pointer overflow-hidden"
+            >
+              {userImage ? (
+                <img src={userImage} alt={userName} className="w-full h-full object-cover" />
+              ) : (
+                userInitial
+              )}
+            </button>
+
+            {/* User Dropdown Menu */}
+            {showUserMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setShowUserMenu(false)}
+                />
+                <div className="absolute right-0 top-[48px] w-[220px] bg-white rounded-xl shadow-lg border border-[#E5E5EA] py-2 z-20">
+                  <div className="px-4 py-3 border-b border-[#E5E5EA]">
+                    <p className="text-[15px] font-semibold text-[#000000] truncate">
+                      {userName}
+                    </p>
+                    {session?.user?.email && (
+                      <p className="text-[13px] text-[#8E8E93] truncate">
+                        {session.user.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={handleLogout}
+                    className="w-full text-left px-4 py-2.5 text-[15px] text-[#EF5350] hover:bg-[#F0F0F0] transition-colors flex items-center gap-2"
+                  >
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                      <polyline points="16 17 21 12 16 7"/>
+                      <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    Выйти
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

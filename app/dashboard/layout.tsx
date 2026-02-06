@@ -7,14 +7,12 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-white">
       <Sidebar />
-      <div className="ml-64">
-        <Header />
-        <main className="pt-16 min-h-screen">
-          {children}
-        </main>
-      </div>
+      <Header />
+      <main className="ml-[260px] mt-[64px] p-[24px]">
+        {children}
+      </main>
     </div>
   )
 }

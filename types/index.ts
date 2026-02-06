@@ -119,3 +119,21 @@ export interface TelegramAuthData {
   auth_date: number
   hash: string
 }
+
+// Template types
+export type TemplateType = 'IMAGE_TEMPLATE' | 'LOGO' | 'BRAND_STYLE'
+
+export interface Template {
+  id: string
+  userId: string
+  name: string
+  description: string | null
+  type: TemplateType
+  imageUrl: string | null
+  prompt: string | null
+  style: string | null
+  logoUrl: string | null
+  position: string | null
+  createdAt: Date
+  updatedAt: Date
+}

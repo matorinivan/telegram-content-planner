@@ -16,18 +16,18 @@ export function ChannelFilter({
   onSelectChannel,
 }: ChannelFilterProps) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-2">
+    <div className="flex items-center gap-[8px] overflow-x-auto pb-[8px]">
       <button
         onClick={() => onSelectChannel(null)}
         className={cn(
-          'flex items-center gap-2 px-4 py-2 rounded-lg border transition-all whitespace-nowrap',
+          'flex items-center gap-[8px] px-[16px] py-[10px] rounded-[10px] border transition-all duration-200 whitespace-nowrap active:scale-[0.98]',
           selectedChannelId === null
-            ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-            : 'border-border hover:bg-muted'
+            ? 'bg-[#0088CC] text-white border-[#0088CC] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+            : 'border-[#E5E5EA] hover:bg-[#F0F0F0] text-[#000000]'
         )}
       >
-        <Megaphone className="w-4 h-4" />
-        <span className="font-medium">Все каналы</span>
+        <Megaphone className="w-[16px] h-[16px]" />
+        <span className="font-medium text-[15px]">Все каналы</span>
       </button>
 
       {channels.map((channel) => (
@@ -35,15 +35,15 @@ export function ChannelFilter({
           key={channel.id}
           onClick={() => onSelectChannel(channel.id)}
           className={cn(
-            'flex items-center gap-2 px-4 py-2 rounded-lg border transition-all whitespace-nowrap',
+            'flex items-center gap-[8px] px-[16px] py-[10px] rounded-[10px] border transition-all duration-200 whitespace-nowrap active:scale-[0.98]',
             selectedChannelId === channel.id
-              ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-              : 'border-border hover:bg-muted'
+              ? 'bg-[#0088CC] text-white border-[#0088CC] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+              : 'border-[#E5E5EA] hover:bg-[#F0F0F0] text-[#000000]'
           )}
         >
-          <div className="w-2 h-2 rounded-full bg-current" />
-          <span className="font-medium">{channel.title}</span>
-          <span className="text-xs opacity-70">@{channel.username}</span>
+          <div className="w-[8px] h-[8px] rounded-full bg-current" />
+          <span className="font-medium text-[15px]">{channel.title}</span>
+          <span className="text-[13px] opacity-70">@{channel.username}</span>
         </button>
       ))}
     </div>
